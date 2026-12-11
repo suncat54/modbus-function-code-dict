@@ -1,0 +1,17 @@
+{
+  "name": "modbus-function-code-dict",
+  "version": "1.0.0",
+  "description": "离线 Modbus 功能码字典映射器：十进制 / 十六进制 / 批量查询、异常响应识别与 MEI 类型解释，纯前端零依赖。",
+  "license": "MIT",
+  "keywords": [
+    "modbus",
+    "function-code",
+    "protocol",
+    "plc",
+    "reference",
+    "offline"
+  ],
+  "scripts": {
+    "test": "node --test test-mapper.cjs"
+  }
+}

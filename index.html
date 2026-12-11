@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  大白话原理：这个网页就是功能码词典的操作面板。输入一个数字后，app.js
+  把输入交给 mapper.js 查表，再把中英文名称显示到右边；下方可以浏览整本词典。
+  使用方法：直接双击本文件，不用安装、不用启动服务器；输入 3 后点“翻译功能码”。
+  多个功能码可以用逗号或换行隔开。所有样式和代码都在同文件夹，离线也能使用。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="离线 Modbus 功能码字典：十进制、十六进制、批量查询与异常响应识别。">
+  <title>Modbus 功能码字典映射器 · day2</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%2317283d'/%3E%3Cpath d='M12 30V18l6 8 6-8v12m5 0V18h5a3 3 0 010 6h-5m5 0a3 3 0 010 6h-5' fill='none' stroke='%2367d7bf' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="mapper.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#code-input">跳到功能码输入框</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">M<span>B</span></span><div><strong>MODBUS <span>TOOLKIT</span></strong><small>工业协议 · 随手查</small></div></div>
+    <div class="top-meta"><span class="online-dot" aria-hidden="true"></span><span>离线可用</span><span class="top-divider"></span><span class="day-tag">DAY / 02</span></div>
+  </header>
+  <main class="page">
+    <section class="intro" aria-labelledby="page-title">
+      <div><p class="eyebrow"><span></span>PROTOCOL REFERENCE / 协议速查</p><h1 id="page-title">让功能码，<span>说人话。</span></h1><p class="intro-copy">输入一个数字，读懂一次操作。Modbus 功能码的中英文含义，一查就明白。</p></div>
+      <div class="intro-note"><span class="note-number" id="dictionary-total">19</span><span>个标准基础功能码<br><b>一份随时可用的口袋字典</b></span></div>
+    </section>
+
+    <section class="workspace" aria-label="功能码查询与翻译结果">
+      <div class="input-panel panel">
+        <div class="section-top"><h2><span class="step">01</span> 输入功能码</h2><span class="tiny-label">INPUT</span></div>
+        <form id="translate-form" novalidate>
+          <div class="input-heading"><label for="code-input">要查询的功能码</label><span>DEC / HEX</span></div>
+          <textarea id="code-input" rows="2" spellcheck="false" autocomplete="off" maxlength="4096" aria-describedby="input-hint" placeholder="例如 3 或 0x03">3</textarea>
+          <p id="input-hint" class="field-hint">纯数字按十进制；十六进制请加 <code>0x</code>。<br>多个代码用逗号、空格或换行分隔，最多 100 个。</p>
+          <div class="mei-field"><label for="mei-type">MEI 类型 <span>仅用于功能码 43</span></label><select id="mei-type"><option value="">不指定 · 查看基础功能</option><option value="13">13 / 0x0D · CANopen 通用引用</option><option value="14">14 / 0x0E · 读取设备标识</option></select></div>
+          <button class="primary-button" type="submit">翻译功能码 <span aria-hidden="true">↗</span></button>
+          <div class="input-actions"><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 快速查询</span><button type="button" id="clear-button" class="text-button">清空输入</button></div>
+        </form>
+        <div class="examples"><span class="examples-label">试一试</span><button type="button" class="example-chip" data-example="3">03 <span>读取</span></button><button type="button" class="example-chip" data-example="0x10">0x10 <span>写入</span></button><button type="button" class="example-chip" data-example="0x83">0x83 <span>异常</span></button><button type="button" class="example-chip" data-example="1, 3, 6, 16">批量查询 <span>↗</span></button></div>
+      </div>
+
+      <div class="output-panel panel">
+        <div class="section-top"><h2><span class="step">02</span> 翻译结果</h2><div class="output-actions"><button id="copy-button" type="button" class="icon-button" title="复制全部结果" aria-label="复制全部结果"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="10" rx="1.5"></rect><path d="M12 7V3H3v10h4"></path></svg><span>复制</span></button><button id="download-button" type="button" class="icon-button" title="保存为文本文件" aria-label="保存为文本文件"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"></path></svg><span>保存</span></button></div></div>
+        <div id="result-status" class="result-status" role="status" aria-live="polite"></div>
+        <div id="results" class="results"></div>
+      </div>
+    </section>
+
+    <aside class="tip-strip"><span class="tip-icon" aria-hidden="true">i</span><p><strong>读懂异常响应：</strong><code>0x83</code> = <code>0x03 + 0x80</code>，表示“读取保持寄存器”的异常响应。具体原因还需查看异常码字节。</p><span class="tip-tag">小知识</span></aside>
+
+    <section class="dictionary panel" aria-labelledby="dictionary-title">
+      <div class="dictionary-heading"><div><p class="eyebrow">THE DICTIONARY</p><h2 id="dictionary-title">完整功能码字典 <span id="dictionary-count">19</span></h2></div><div class="search-wrap"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5"></circle><path d="m12 12 5 5"></path></svg><label for="dictionary-search" class="sr-only">搜索功能码或中英文名称</label><input id="dictionary-search" type="search" placeholder="搜索功能码 / 中英文名称" autocomplete="off"></div></div>
+      <div id="filters" class="filters" role="group" aria-label="按功能分类筛选"><button type="button" class="filter-button active" data-category="all" aria-pressed="true">全部 <span>19</span></button><button type="button" class="filter-button" data-category="read" aria-pressed="false">读取</button><button type="button" class="filter-button" data-category="write" aria-pressed="false">写入 / 读写</button><button type="button" class="filter-button" data-category="diagnostic" aria-pressed="false">诊断</button><button type="button" class="filter-button" data-category="other" aria-pressed="false">其他</button><span class="filter-note">点击条目，快速查询 <span aria-hidden="true">↗</span></span></div>
+      <div class="table-scroll"><table><caption class="sr-only">Modbus 标准基础功能码中英文对照表</caption><thead><tr><th scope="col">十进制</th><th scope="col">十六进制</th><th scope="col">英文名称 / 中文含义</th><th scope="col">分类</th><th scope="col">适用范围</th><th scope="col"><span class="sr-only">查询操作</span></th></tr></thead><tbody id="dictionary-body"></tbody></table></div>
+      <p id="dictionary-empty" class="dictionary-empty" hidden>没有找到匹配项，试试“保持”、Holding 或 0x03。</p>
+      <div class="dictionary-footer"><span id="dictionary-summary" role="status" aria-live="polite">显示 19 / 19 个基础功能码</span><span>名称依据 MODBUS V1.1b3 · 43 的 MEI 类型可单独查看</span></div>
+    </section>
+    <footer class="page-footer"><span>MODBUS TOOLKIT <span class="footer-dot">·</span> day2</span><span>本地查表，打开即用 <span class="footer-dot">/</span> 不连接设备，不发送命令</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><div class="noscript">请在浏览器中启用 JavaScript 后使用本工具。</div></noscript>
+</body>
+</html>
